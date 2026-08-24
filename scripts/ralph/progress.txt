@@ -168,3 +168,24 @@ loop started. Trust them over training memory, but always re-confirm against nod
   - Stale check applies only to type "appraisal"; strict > on maxAppraisalAgeDays (180 = ok).
   - AL-006 (next) reuses normalizeName/wholeDaysBetween exports for boundary tests.
 ---
+## 2026-08-24 15:24 - AL-006
+- Created tests/evaluate-edge-cases.test.ts (7 tests) pinning each evaluator policy boundary:
+  180-day appraisal not stale / 181-day stale, name matching ignores case + outer whitespace +
+  repeated interior spaces (PRIYA SHAH ~ Priya Shah), no fuzzy matching (Jordon Lee != Jordan Lee),
+  missing-required-doc precedence over quality findings (incomplete beats review_required),
+  and byte-stable sorted arrays regardless of input document order.
+- All fixtures are built in-file via makeDocument/makePackage/makeRequirements builders and
+  parsed through the domain Zod schemas — nothing added under data/.
+- A date-math guard test asserts the chosen fixture dates really are 180/181 days apart via
+  wholeDaysBetween, so the boundary tests cannot silently drift.
+- Files changed: tests/evaluate-edge-cases.test.ts (new), scripts/ralph/prd.json, progress.txt.
+- Verification: `npm run typecheck` -> clean. `npm test` -> 5 files, 59 tests passed (was 52).
+- **Learnings for future iterations:**
+  - In-file fixture builder pattern: Partial<T> overrides spread over defaults, then .parse()
+    through the domain schema so a malformed builder fails at construction, not mid-assertion.
+    Reuse these builders' shape for AL-008/009 node unit tests.
+  - minimumPagesByType is exhaustive (z.record over the enum), so every builder must supply
+    all five document types even when only one matters to the test.
+  - Boundary anchor dates: 2026-01-01 -> 2026-06-30 is exactly 180 days; 2025-12-31 -> 181
+    (2026 is not a leap year).
+---
