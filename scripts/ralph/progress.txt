@@ -189,3 +189,25 @@ loop started. Trust them over training memory, but always re-confirm against nod
   - Boundary anchor dates: 2026-01-01 -> 2026-06-30 is exactly 180 days; 2025-12-31 -> 181
     (2026 is not a leap year).
 ---
+## 2026-08-24 15:26 - AL-007
+- Created docs/walkthrough/02-evaluator.md — the Milestone 2 gate document. It states that
+  status is computed only in evaluateDocumentHealth (src/langgraph/agents/documentHealth/
+  evaluate.ts) and explains why policy is ordinary TypeScript, not a prompt (determinism,
+  testability against the frozen oracle, auditability, cost). It walks the precedence rule
+  (missing -> incomplete, else quality finding -> review_required, else pass) through all
+  three fixture loans with concrete evidence (LOAN-1001: missing income_verification +
+  266-day appraisal + Jordon/Jordan mismatch; LOAN-1002: clean; LOAN-1003: unreadable bank
+  statement + 2-page application), and explains why auditAsOfDate is fixture data instead
+  of a clock read (reproducibility, non-rotting oracle tests, testable 180/181 boundary).
+- No source code changed (docs-only gate story, as required).
+- Files changed: docs/walkthrough/02-evaluator.md (new), scripts/ralph/prd.json, progress.txt.
+- Verification: `npm run typecheck` -> clean. `npm test` -> 5 files, 59 tests passed.
+- **Learnings for future iterations:**
+  - Fixture facts useful for later walkthroughs: auditAsOfDate is 2026-08-24 in all three
+    packages; LOAN-1001 appraisal 2025-12-01 = 266 days old; LOAN-1003 appraisal 96 days;
+    LOAN-1003's unreadable bank statement still counts for inventory (presence and quality
+    are independent checks).
+  - This completes every M2 story (AL-005/006/007 all pass). Loop stops here until the
+    human bumps current-milestone.txt to M3 (next story: AL-008, subgraph state + first
+    two nodes).
+---
