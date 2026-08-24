@@ -27,6 +27,12 @@ loop started. Trust them over training memory, but always re-confirm against nod
   bridge for zod 3.25 and is wrong here.
 - Peer ranges that must hold: langgraph 1.4.12 needs @langchain/core ^1.1.48 and
   zod ^3.25.32 || ^4.2.0; @langchain/anthropic 1.5.8 needs @langchain/core ^1.2.9.
+- src/fixture-loader.ts exports loadValidatedJsonFile(fileUrl, schema) — the generic
+  "read JSON, parse through Zod, throw Error naming the file with ZodError as cause" helper.
+  Reuse it for any validated JSON read (e.g. AL-009's fake-summary-responses.json) instead
+  of writing another readFile+parse. Fixture paths resolve via new URL relative to src/
+  (DATA_DIR = new URL("../data/", import.meta.url)), so cwd never matters.
+- z.prettifyError(zodError) is the zod 4 way to render a readable validation message.
 
 - The fixtures in data/ are the test oracle and are already correct. NEVER edit a file under
   data/expected/** or data/loan-packages/** to make a test pass.
@@ -87,4 +93,26 @@ loop started. Trust them over training memory, but always re-confirm against nod
     types in availableDocumentTypes/missingDocumentTypes are sorted alphabetically in fixtures.
   - FinalAuditResult shape from guide §13: { loanId, overallStatus, documentHealth: { result,
     summary } } — overallStatus is copied, never recomputed.
+---
+## 2026-08-24 13:10 - AL-003
+- Created src/fixture-loader.ts: loadLoanAuditPackage(loanId), loadDocumentHealthRequirements(),
+  loadExpectedDocumentHealthResult(loanId). All parse through the AL-002 Zod schemas via a shared
+  loadValidatedJsonFile(fileUrl, schema) helper — no `as` casts on unvalidated data anywhere.
+- Unknown loan IDs (ENOENT) throw `Unknown loan ID "LOAN-9999": no fixture at data/...` with the
+  original error as cause. Schema failures throw an Error naming the file, with the ZodError as
+  cause and z.prettifyError output in the message.
+- Created tests/fixture-loader.test.ts (10 tests): all 3 loan packages parse and toEqual the raw
+  JSON, requirements parses, all 3 expected results parse, LOAN-9999 throws for both loan-scoped
+  loaders, and a malformed fixture (written to a temp dir, never under data/) is rejected with
+  cause instanceof ZodError.
+- Files changed: src/fixture-loader.ts, tests/fixture-loader.test.ts, scripts/ralph/prd.json,
+  scripts/ralph/progress.txt.
+- Verification: `npm run typecheck` → clean. `npm test` → 3 files, 49 tests passed (was 39).
+- **Learnings for future iterations:**
+  - Malformed-fixture testing pattern: write the bad JSON to a mkdtemp dir and call
+    loadValidatedJsonFile directly — never add or edit files under data/.
+  - The `code` property lives on NodeJS.ErrnoException; a narrow one-line cast on the caught
+    Error (not on parsed data) is the clean way to check ENOENT.
+  - Loaders are async (guide §10 signatures return Promises) even though readFileSync would
+    work — keeps them drop-in for graph nodes later.
 ---
