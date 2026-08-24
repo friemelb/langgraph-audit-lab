@@ -33,6 +33,13 @@ loop started. Trust them over training memory, but always re-confirm against nod
   of writing another readFile+parse. Fixture paths resolve via new URL relative to src/
   (DATA_DIR = new URL("../data/", import.meta.url)), so cwd never matters.
 - z.prettifyError(zodError) is the zod 4 way to render a readable validation message.
+- src/langgraph/agents/documentHealth/evaluate.ts exports evaluateDocumentHealth plus the
+  helpers normalizeName(name) (trim/lowercase/collapse-spaces) and wholeDaysBetween(from, to)
+  (UTC-midnight ISO date diff). AL-006 edge tests and AL-009 quality node should reuse these
+  instead of re-implementing the normalization/date rules.
+- Sorting convention: all output arrays sort with a plain codepoint comparator
+  (a < b ? -1 : ...), NOT localeCompare, so results are byte-reproducible across locales.
+  findingCodes order = DocumentHealthFindingCodeSchema.options declaration order.
 
 - The fixtures in data/ are the test oracle and are already correct. NEVER edit a file under
   data/expected/** or data/loan-packages/** to make a test pass.
@@ -134,4 +141,30 @@ loop started. Trust them over training memory, but always re-confirm against nod
     framework prose — the docs are interview-prep artifacts.
   - This completes every M1 story. Loop stops here until the human bumps
     current-milestone.txt to M2 (next story: AL-005, the deterministic evaluator).
+---
+## 2026-08-24 15:22 - AL-005
+- Created src/langgraph/agents/documentHealth/evaluate.ts: evaluateDocumentHealth(auditPackage,
+  requirements) -> DocumentHealthResult. Pure function - no file/env/clock/model access; appraisal
+  age computed from the fixture's auditAsOfDate via exported wholeDaysBetween (UTC-midnight diff).
+  Also exports normalizeName (trim + lowercase + collapse repeated spaces, no fuzzy matching).
+- Policy implemented: inventory (sorted, deduped availableDocumentTypes), missing required types,
+  unreadable docs (readability not in allowedReadabilityStatuses), too-short docs
+  (pageCount < minimumPagesByType[type]), stale appraisals (age > maxAppraisalAgeDays, so 180 ok /
+  181 stale), name mismatches (only when requireBorrowerNameMatch). findingCodes emitted in
+  DocumentHealthFindingCodeSchema.options order. Status precedence: missing -> incomplete,
+  else any finding -> review_required, else pass. All arrays sorted with a codepoint comparator.
+- Created tests/evaluate.test.ts: table-driven it.each over LOAN-1001/1002/1003 asserting
+  status incomplete/pass/review_required and toEqual against data/expected/document-health/*.json.
+- TDD: test written first, confirmed red (module missing), then implementation, then green.
+- Files changed: src/langgraph/agents/documentHealth/evaluate.ts, tests/evaluate.test.ts,
+  scripts/ralph/prd.json, scripts/ralph/progress.txt.
+- Verification: `npm run typecheck` -> clean. `npm test` -> 4 files, 52 tests passed (was 49).
+- **Learnings for future iterations:**
+  - The DocumentHealthResult schema has NO findings-messages array - only findingCodes.
+    The message-bearing DocumentHealthFinding objects belong to the subgraph nodes (AL-008/009),
+    not the evaluator.
+  - LOAN-1003's unreadable bank statement still appears in availableDocumentTypes - unreadable
+    docs count for inventory/presence; checks are independent per document.
+  - Stale check applies only to type "appraisal"; strict > on maxAppraisalAgeDays (180 = ok).
+  - AL-006 (next) reuses normalizeName/wholeDaysBetween exports for boundary tests.
 ---

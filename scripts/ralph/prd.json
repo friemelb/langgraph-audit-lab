@@ -96,7 +96,7 @@
         "npm test passes"
       ],
       "priority": 5,
-      "passes": false,
+      "passes": true,
       "notes": "Guide section 11. The expected JSON files are the oracle - never edit them."
     },
     {
