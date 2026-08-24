@@ -62,3 +62,29 @@ loop started. Trust them over training memory, but always re-confirm against nod
   - data/expected/pii/ exists in fixtures but the piiValidation subgraph is OUT of scope;
     the files were copied for completeness, do not build against them.
 ---
+## 2026-08-24 13:07 - AL-002
+- Created src/domain.ts: Zod schemas + z.infer types for DocumentType, ReadabilityStatus,
+  DocumentHealthStatus, AuditDocument, Borrower, LoanAuditPackage, DocumentHealthRequirements,
+  DocumentHealthFindingCode, DocumentHealthFinding, DocumentHealthResult, DocumentHealthSummary,
+  FinalAuditResult. All objects use z.strictObject (unknown keys rejected). Dates use z.iso.date().
+- Created tests/domain.test.ts (38 tests): every schema accepts its real fixture (parsed with
+  toEqual against the raw JSON) and rejects malformed variants (bad dates, unknown enum values,
+  extra keys, missing keys, empty strings).
+- Files changed: src/domain.ts, tests/domain.test.ts, scripts/ralph/prd.json, progress.txt.
+- Verification: `npm run typecheck` → clean. `npm test` → 2 files, 39 tests passed.
+- **Learnings for future iterations:**
+  - zod 4.4.3 verified: z.iso.date() validates YYYY-MM-DD; z.strictObject() rejects unknown keys;
+    z.record(enumSchema, valueSchema) is EXHAUSTIVE (a missing enum key fails parse) — used for
+    minimumPagesByType, so requirements must configure every document type.
+  - The guide never pins a DocumentHealthFinding shape. Chosen shape: { code, documentId?,
+    documentType?, message } with code enum MISSING_REQUIRED_DOCUMENT | UNREADABLE_DOCUMENT |
+    DOCUMENT_TOO_SHORT | STALE_APPRAISAL | BORROWER_NAME_MISMATCH. AL-008/AL-009 nodes should
+    emit this shape.
+  - findingCodes ordering in the expected fixtures follows the enum declaration order above
+    (missing → unreadable → too_short → stale → name_mismatch). AL-005 should sort findingCodes
+    by that precedence, not alphabetically.
+  - Expected-result ID arrays (unreadableDocumentIds etc.) are plain string arrays; document
+    types in availableDocumentTypes/missingDocumentTypes are sorted alphabetically in fixtures.
+  - FinalAuditResult shape from guide §13: { loanId, overallStatus, documentHealth: { result,
+    summary } } — overallStatus is copied, never recomputed.
+---

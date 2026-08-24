@@ -41,7 +41,7 @@
         "npm test passes"
       ],
       "priority": 2,
-      "passes": false,
+      "passes": true,
       "notes": "Guide section 10. Read the real fixtures in data/ before writing schemas."
     },
     {
