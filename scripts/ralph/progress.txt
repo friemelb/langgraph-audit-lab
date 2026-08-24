@@ -1,0 +1,64 @@
+# Ralph Progress Log
+Started: 2026-08-24
+---
+
+## Codebase Patterns
+
+These facts were verified against npm metadata and the published type definitions before the
+loop started. Trust them over training memory, but always re-confirm against node_modules.
+
+- This project runs @langchain/langgraph 1.x (^1.4.12), NOT the 0.2.68 the guide describes.
+  The guide's section 4 instruction to pin 0.2.68 was deliberately overridden by the project owner.
+- Annotation and AnnotationRoot ARE still exported from @langchain/langgraph 1.x and are NOT
+  deprecated. `new StateGraph(SomeAnnotationRoot)` remains a supported constructor overload.
+  The only deprecated overload is the older `StateGraphArgs` form, whose deprecation message
+  itself recommends Annotation.Root. This project standardized on Annotation.Root.
+- LangGraph 1.x also ships StateSchema / ReducedValue / MessagesValue as the modern idiom.
+  Do NOT migrate to it. Story AL-011 documents the comparison on purpose.
+- fakeModel() exists in @langchain/core/testing (also re-exported via @langchain/core/utils/testing).
+  Builder API: .respond(message | error | factory), .respondWithTools(), .alwaysThrow(),
+  .structuredResponse(value), .withStructuredOutput(schema), .bindTools(), .calls, .callCount.
+  NOTE: .structuredResponse() is STATIC per model instance. Summaries are per-loan, so returning
+  the correct fixture per loan needs either a per-call model construction or a small local adapter
+  that resolves the loan from the incoming message. See AL-017.
+- Subgraph invocation with a different state schema is unchanged from 0.2.x: inside a parent node,
+  `const out = await subgraph.invoke({ ...mapped })`, then map `out` back to parent keys.
+- Use `import { z } from "zod"` (zod 4.x). Do NOT import from "zod/v4" - that subpath is the
+  bridge for zod 3.25 and is wrong here.
+- Peer ranges that must hold: langgraph 1.4.12 needs @langchain/core ^1.1.48 and
+  zod ^3.25.32 || ^4.2.0; @langchain/anthropic 1.5.8 needs @langchain/core ^1.2.9.
+
+- The fixtures in data/ are the test oracle and are already correct. NEVER edit a file under
+  data/expected/** or data/loan-packages/** to make a test pass.
+- The original fixtures also exist at langgraph-audit-lab-fixtures/data/ - that folder is the
+  pristine source. AL-001 copies it to data/ at the repo root.
+- Toolchain (AL-001): tsconfig uses module/moduleResolution NodeNext, strict, noUncheckedIndexedAccess,
+  resolveJsonModule, types ["node"]. Vitest 4.x picks up tests/*.test.ts with zero config file.
+  npm scripts: typecheck=tsc --noEmit, test=vitest run, test:watch=vitest, audit=tsx src/cli.ts.
+- Installed exact versions: @langchain/langgraph 1.4.12, @langchain/core 1.2.9,
+  @langchain/anthropic 1.5.8, zod 4.4.3, vitest 4.1.11 (pinned exact in package.json).
+
+---
+
+## 2026-08-24 12:49 - AL-001
+- Scaffolded the TypeScript workspace: package.json (langgraph-audit-lab, type module, private),
+  tsconfig.json (strict, ES2022, NodeNext, noUncheckedIndexedAccess), .env.example (LLM_MODE=fake,
+  commented ANTHROPIC_API_KEY), tests/smoke.test.ts, and npm scripts typecheck/test/test:watch/audit.
+- Installed runtime deps pinned exact (langgraph 1.4.12, core 1.2.9, anthropic 1.5.8, zod 4.4.3)
+  and dev deps (typescript, tsx, vitest 4.1.11, @types/node). 0 vulnerabilities.
+- Copied langgraph-audit-lab-fixtures/data/ to data/ at repo root (11 files: requirements,
+  3 loan-packages, expected document-health/pii/summaries). Original fixtures folder untouched.
+- Added node_modules/ to .gitignore (repo previously had only a Python gitignore).
+- Files changed: package.json, package-lock.json, tsconfig.json, .env.example, .gitignore,
+  tests/smoke.test.ts, data/** (copied), plus first-time commit of the guide markdowns,
+  fixtures folder, and scripts/ralph/.
+- Verification: `npm run typecheck` → clean exit. `npm test` → 1 file, 1 test passed (vitest 4.1.11).
+- **Learnings for future iterations:**
+  - Vitest 4 needs no vitest.config.ts for the default tests/ layout; add one only if
+    config becomes necessary (e.g. for coverage or env setup).
+  - tsconfig include covers src/**/*.ts and tests/**/*.ts; src/ does not exist yet, and tsc
+    handles that fine (no error on empty include match as long as one file matches overall).
+  - `npm run audit` will fail until AL-014 creates src/cli.ts - expected, not a defect.
+  - data/expected/pii/ exists in fixtures but the piiValidation subgraph is OUT of scope;
+    the files were copied for completeness, do not build against them.
+---

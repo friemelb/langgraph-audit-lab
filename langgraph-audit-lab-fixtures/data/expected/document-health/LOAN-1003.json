@@ -1,0 +1,24 @@
+{
+  "loanId": "LOAN-1003",
+  "status": "review_required",
+  "availableDocumentTypes": [
+    "application",
+    "appraisal",
+    "bank_statement",
+    "credit_report",
+    "income_verification"
+  ],
+  "missingDocumentTypes": [],
+  "unreadableDocumentIds": [
+    "DOC-1003-BANK"
+  ],
+  "tooShortDocumentIds": [
+    "DOC-1003-APP"
+  ],
+  "staleDocumentIds": [],
+  "borrowerNameMismatchDocumentIds": [],
+  "findingCodes": [
+    "UNREADABLE_DOCUMENT",
+    "DOCUMENT_TOO_SHORT"
+  ]
+}

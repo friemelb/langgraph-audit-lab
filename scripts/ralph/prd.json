@@ -1,0 +1,425 @@
+{
+  "project": "LangGraph Audit Lab",
+  "branchName": "ralph/audit-lab-v1",
+  "description": "A miniature loan-audit pipeline demonstrating the seam between LangGraph orchestration, LangChain model primitives, and a centralized llm-config model-locator layer. Built milestone by milestone so a human can verify and explain each stage. Specification: repo-aligned-langgraph-audit-lab-guide.md.",
+  "userStories": [
+    {
+      "id": "AL-001",
+      "milestone": "M0",
+      "title": "Scaffold the TypeScript workspace, toolchain, and fixtures",
+      "description": "As a developer, I need a reproducible TypeScript workspace so every later story builds and verifies against the same toolchain.",
+      "acceptanceCriteria": [
+        "Create package.json (name langgraph-audit-lab, type module, private true) in the repository root without deleting the guide markdown files, the langgraph-audit-lab-fixtures folder, or scripts/.",
+        "Install exact runtime deps: @langchain/langgraph@^1.4.12, @langchain/core@^1.2.9, @langchain/anthropic@^1.5.8, zod@^4.4.3.",
+        "Install dev deps: typescript, tsx, vitest@^4.1.11, @types/node.",
+        "Create tsconfig.json with strict true, target ES2022, module/moduleResolution set for NodeNext or Bundler, and noUncheckedIndexedAccess true.",
+        "Provide npm scripts: typecheck (tsc --noEmit), test (vitest run), test:watch (vitest), audit (tsx src/cli.ts).",
+        "Copy langgraph-audit-lab-fixtures/data/ to data/ at the repository root, preserving the requirements, loan-packages, and expected subfolder structure. Leave the original fixtures folder untouched.",
+        "Create .env.example containing LLM_MODE=fake and a commented ANTHROPIC_API_KEY line.",
+        "Add a tests/smoke.test.ts asserting a trivial truth so the runner is proven wired.",
+        "Commit the guide markdown files and the fixtures folder so the loop has a stable baseline.",
+        "npm run typecheck passes",
+        "npm test passes"
+      ],
+      "priority": 1,
+      "passes": true,
+      "notes": "Fixtures already exist and are correct - copy them, never regenerate them."
+    },
+    {
+      "id": "AL-002",
+      "milestone": "M1",
+      "title": "Define Zod domain schemas and inferred types",
+      "description": "As a developer, I need runtime-validated data contracts so every node consumes trustworthy domain objects.",
+      "acceptanceCriteria": [
+        "Create src/domain.ts with Zod schemas for: DocumentType, ReadabilityStatus, AuditDocument, Borrower, LoanAuditPackage, DocumentHealthRequirements, DocumentHealthStatus, DocumentHealthFinding, DocumentHealthResult, DocumentHealthSummary, FinalAuditResult (guide section 10).",
+        "DocumentType is a union of exactly: application, credit_report, appraisal, bank_statement, income_verification.",
+        "DocumentHealthStatus is a union of exactly: pass, review_required, incomplete.",
+        "Export TypeScript types inferred from the schemas via z.infer - do not hand-write parallel interfaces.",
+        "Schemas match the actual fixture shapes in data/ exactly (verify by reading the JSON files).",
+        "Add tests asserting each schema accepts its real fixture and rejects a malformed variant.",
+        "npm run typecheck passes",
+        "npm test passes"
+      ],
+      "priority": 2,
+      "passes": false,
+      "notes": "Guide section 10. Read the real fixtures in data/ before writing schemas."
+    },
+    {
+      "id": "AL-003",
+      "milestone": "M1",
+      "title": "Implement validated fixture loaders",
+      "description": "As a developer, I need loaders that parse fixtures through Zod so invalid data never reaches graph state.",
+      "acceptanceCriteria": [
+        "Create src/fixture-loader.ts exporting loadLoanAuditPackage(loanId), loadDocumentHealthRequirements(), and loadExpectedDocumentHealthResult(loanId).",
+        "Every loader parses JSON through its Zod schema. No 'as' casts on unvalidated data.",
+        "An unknown loan ID such as LOAN-9999 throws an error whose message names the missing loan ID.",
+        "A malformed fixture is rejected by Zod rather than returned.",
+        "Tests prove: all three loan packages parse, the requirements file parses, LOAN-9999 throws a descriptive error, and a malformed fixture is rejected.",
+        "npm run typecheck passes",
+        "npm test passes"
+      ],
+      "priority": 3,
+      "passes": false,
+      "notes": "Guide section 10."
+    },
+    {
+      "id": "AL-004",
+      "milestone": "M1",
+      "title": "GATE: Milestone 1 walkthrough document",
+      "description": "As the human learner, I need a written explanation of the schema layer so I can defend it in an interview.",
+      "acceptanceCriteria": [
+        "Create docs/walkthrough/01-schemas.md.",
+        "Answer guide section 10's understanding checks: why TypeScript cannot validate JSON at runtime, why nodes should consume validated domain objects, and why a descriptive loader error beats letting undefined into graph state.",
+        "List every schema created and describe each in one plain-language sentence.",
+        "Name the exact files created in this milestone and what each is responsible for.",
+        "Do not write any source code in this story.",
+        "npm run typecheck passes",
+        "npm test passes"
+      ],
+      "priority": 4,
+      "passes": false,
+      "notes": "Gate story - after this the loop stops until the human bumps current-milestone.txt to M2."
+    },
+    {
+      "id": "AL-005",
+      "milestone": "M2",
+      "title": "Implement the deterministic document-health evaluator",
+      "description": "As a developer, I need audit policy in a pure function so status decisions are testable and auditable without an LLM.",
+      "acceptanceCriteria": [
+        "Create evaluateDocumentHealth(auditPackage, requirements) returning DocumentHealthResult, in src/langgraph/agents/documentHealth/evaluate.ts.",
+        "The function is pure: no file reads, no environment reads, no graph calls, no prompts, no model calls, and no current-date calls. Appraisal age is computed from the fixture's auditAsOfDate.",
+        "It inventories available document types, finds missing required types, finds unreadable documents, finds documents below their configured minimum page count, detects stale appraisals, and detects borrower-name mismatches.",
+        "Status precedence: any missing required document yields incomplete; otherwise any quality finding yields review_required; otherwise pass.",
+        "Output arrays are stably sorted so results are byte-reproducible.",
+        "A table-driven test compares the output for LOAN-1001, LOAN-1002, and LOAN-1003 against data/expected/document-health/*.json using toEqual, and asserts statuses incomplete, pass, and review_required respectively.",
+        "npm run typecheck passes",
+        "npm test passes"
+      ],
+      "priority": 5,
+      "passes": false,
+      "notes": "Guide section 11. The expected JSON files are the oracle - never edit them."
+    },
+    {
+      "id": "AL-006",
+      "milestone": "M2",
+      "title": "Add edge-case unit tests for evaluator policy rules",
+      "description": "As a developer, I need focused tests pinning each policy boundary so future changes cannot silently alter audit outcomes.",
+      "acceptanceCriteria": [
+        "Test: an appraisal exactly 180 days old is NOT stale.",
+        "Test: an appraisal 181 days old IS stale.",
+        "Test: borrower-name comparison ignores case and outer whitespace and collapses repeated interior spaces (PRIYA SHAH matches Priya Shah).",
+        "Test: no fuzzy matching - Jordon Lee does NOT match Jordan Lee.",
+        "Test: a missing required document takes precedence over quality warnings in the final status.",
+        "Test: result arrays are consistently sorted regardless of input document order.",
+        "Tests use small focused fixtures built in the test file, not new files under data/.",
+        "npm run typecheck passes",
+        "npm test passes"
+      ],
+      "priority": 6,
+      "passes": false,
+      "notes": "Guide section 11 and the test matrix in section 18."
+    },
+    {
+      "id": "AL-007",
+      "milestone": "M2",
+      "title": "GATE: Milestone 2 walkthrough document",
+      "description": "As the human learner, I need to be able to explain where audit policy lives and why.",
+      "acceptanceCriteria": [
+        "Create docs/walkthrough/02-evaluator.md.",
+        "State precisely where the status is computed and why that logic is ordinary TypeScript rather than a prompt.",
+        "Explain the status precedence rule and walk through how LOAN-1001, LOAN-1002, and LOAN-1003 each reach their status.",
+        "Explain why the fixture supplies auditAsOfDate instead of the evaluator reading the system clock.",
+        "Do not write any source code in this story.",
+        "npm run typecheck passes",
+        "npm test passes"
+      ],
+      "priority": 7,
+      "passes": false,
+      "notes": "Gate story - loop stops here until the human bumps to M3."
+    },
+    {
+      "id": "AL-008",
+      "milestone": "M3",
+      "title": "Define documentHealth subgraph state and the first two nodes",
+      "description": "As a developer, I need a typed state contract and the inventory/validation nodes so the subgraph has a foundation.",
+      "acceptanceCriteria": [
+        "Create src/langgraph/agents/documentHealth/state.ts using Annotation.Root from @langchain/langgraph.",
+        "State keys: loanId, auditAsOfDate, borrowerName, documents, requirements, availableDocumentTypes, findings, result, summary.",
+        "The findings key uses a reducer that appends updates to the current array with a default of an empty array.",
+        "Create nodes/inventoryDocuments.ts: reads documents, writes only availableDocumentTypes (sorted, deduplicated).",
+        "Create nodes/validateRequiredDocuments.ts: reads availableDocumentTypes and requirements, writes only missing-document findings.",
+        "Each node returns ONLY the state fields it owns.",
+        "Unit tests invoke each node function directly and assert the exact returned partial state.",
+        "npm run typecheck passes",
+        "npm test passes"
+      ],
+      "priority": 8,
+      "passes": false,
+      "notes": "Guide section 12. Verify the Annotation API against node_modules types - this project is on LangGraph 1.x, not 0.2.68."
+    },
+    {
+      "id": "AL-009",
+      "milestone": "M3",
+      "title": "Add the quality, finalize, and summarize nodes",
+      "description": "As a developer, I need the remaining subgraph nodes so the pipeline can produce a result and a summary.",
+      "acceptanceCriteria": [
+        "Create nodes/evaluateDocumentQuality.ts writing unreadable, too-short, stale-appraisal, and name-mismatch findings.",
+        "Create nodes/finalizeDocumentHealth.ts which delegates to the Milestone 2 evaluator and writes only result. It must NOT re-derive policy logic or recompute status inline.",
+        "Create nodes/summarizeFindings.ts which for now returns the matching entry from data/expected/summaries/fake-summary-responses.json, validated against the DocumentHealthSummary schema, and writes only summary.",
+        "summarizeFindings must not import any provider class, name any model ID, or read LLM_MODE. It will be wired to the model locator in Milestone 5.",
+        "Unit tests invoke each node directly and assert the exact returned partial state.",
+        "npm run typecheck passes",
+        "npm test passes"
+      ],
+      "priority": 9,
+      "passes": false,
+      "notes": "Guide section 12. finalizeDocumentHealth delegating to the evaluator is the key design restraint."
+    },
+    {
+      "id": "AL-010",
+      "milestone": "M3",
+      "title": "Compile the documentHealth subgraph and test it end to end",
+      "description": "As a developer, I need a compiled subgraph so document health is an independently invocable capability.",
+      "acceptanceCriteria": [
+        "Create src/langgraph/agents/documentHealth/buildGraph.ts wiring START to inventoryDocuments to validateRequiredDocuments to evaluateDocumentQuality to finalizeDocumentHealth to summarizeFindings to END, and compiling the graph.",
+        "Tests invoke the compiled subgraph for LOAN-1001, LOAN-1002, and LOAN-1003 and assert the final result equals the expected JSON via toEqual.",
+        "A test asserts a structured summary is present and satisfies the DocumentHealthSummary schema.",
+        "A test streams the graph with streamMode 'updates' and asserts node-level updates are emitted in the expected order.",
+        "A test asserts the run performs no network call.",
+        "npm run typecheck passes",
+        "npm test passes"
+      ],
+      "priority": 10,
+      "passes": false,
+      "notes": "Guide section 12."
+    },
+    {
+      "id": "AL-011",
+      "milestone": "M3",
+      "title": "GATE: Milestone 3 walkthrough plus Annotation vs StateSchema comparison",
+      "description": "As the human learner, I need to explain the subgraph and speak credibly about the 0.2.x to 1.x state API change.",
+      "acceptanceCriteria": [
+        "Create docs/walkthrough/03-subgraph.md naming the state contract, every node, every edge, what each node reads and writes, why documentHealth is a subgraph rather than another parent node, and why a subgraph's output is a contract rather than its whole internal state.",
+        "Create docs/walkthrough/03b-annotation-vs-stateschema.md showing the documentHealth state file written both ways: the Annotation.Root form this project uses, and the equivalent LangGraph 1.x StateSchema form using ReducedValue for the findings reducer.",
+        "The comparison doc states plainly that the interviewer's codebase is on 0.2.68 where only Annotation.Root exists, that Annotation.Root remains supported and non-deprecated in 1.x, and when each style is idiomatic.",
+        "Verify the StateSchema example against the installed type definitions so the code shown is real, not invented.",
+        "Do not change any source code in this story.",
+        "npm run typecheck passes",
+        "npm test passes"
+      ],
+      "priority": 11,
+      "passes": false,
+      "notes": "Gate story - loop stops here until the human bumps to M4. This doc turns the version divergence into an interview asset."
+    },
+    {
+      "id": "AL-012",
+      "milestone": "M4",
+      "title": "Define parent audit graph state and its terminal nodes",
+      "description": "As a developer, I need parent state and the load/assemble nodes so the audit workflow has a top level.",
+      "acceptanceCriteria": [
+        "Create src/langgraph/audit/state.ts with Annotation.Root over loanId, auditPackage, requirements, documentHealth, and finalAuditResult.",
+        "Create nodes/loadAuditPackage.ts reading loanId and writing only auditPackage and requirements via the fixture loaders.",
+        "Create nodes/assembleAuditResult.ts writing only finalAuditResult, shaped as loanId, overallStatus, and documentHealth containing result and summary.",
+        "overallStatus is copied from the deterministic document-health status - it is never recomputed or inferred.",
+        "Unit tests invoke each node directly and assert the exact returned partial state.",
+        "npm run typecheck passes",
+        "npm test passes"
+      ],
+      "priority": 12,
+      "passes": false,
+      "notes": "Guide section 13."
+    },
+    {
+      "id": "AL-013",
+      "milestone": "M4",
+      "title": "Add the subgraph wrapper node and compile the parent graph",
+      "description": "As a developer, I need an explicit parent-to-subgraph state mapping so the parent does not depend on subgraph internals.",
+      "acceptanceCriteria": [
+        "Create nodes/runDocumentHealth.ts which maps parent state into subgraph input (loanId, auditAsOfDate, borrowerName, documents, requirements), invokes the compiled documentHealth graph, and maps the output back.",
+        "The parent retains ONLY documentHealth.result and documentHealth.summary - never the subgraph's inventory, findings, or other private fields.",
+        "Create src/langgraph/audit/buildGraph.ts wiring START to loadAuditPackage to runDocumentHealth to assembleAuditResult to END, and compiling it.",
+        "Tests invoke the parent graph for LOAN-1001, LOAN-1002, and LOAN-1003 and assert finalAuditResult.overallStatus is incomplete, pass, and review_required respectively.",
+        "A test asserts the embedded document-health result equals the expected JSON via toEqual.",
+        "A test asserts the parent state does not carry the subgraph's private intermediate fields.",
+        "npm run typecheck passes",
+        "npm test passes"
+      ],
+      "priority": 13,
+      "passes": false,
+      "notes": "Guide section 13. The explicit mapping in both directions is the teaching point."
+    },
+    {
+      "id": "AL-014",
+      "milestone": "M4",
+      "title": "Build the CLI with streamed node updates",
+      "description": "As the human learner, I need to watch the graph execute node by node so the orchestration becomes visible.",
+      "acceptanceCriteria": [
+        "Create src/cli.ts accepting a loan ID argument so npm run audit -- LOAN-1001 works.",
+        "The CLI streams the parent graph with streamMode 'updates' and prints each node name followed by an indented human-readable summary of what that node produced, following the shape in guide section 17.",
+        "The CLI prints the final overall status.",
+        "An unknown loan ID exits non-zero with the loader's descriptive error message rather than a stack trace dump.",
+        "Running npm run audit -- LOAN-1001, LOAN-1002, and LOAN-1003 each succeed and print the correct status.",
+        "The CLI never prints a document's full extractedText.",
+        "npm run typecheck passes",
+        "npm test passes"
+      ],
+      "priority": 14,
+      "passes": false,
+      "notes": "Guide section 17. This is what the human runs at the M4 gate to see the graph work."
+    },
+    {
+      "id": "AL-015",
+      "milestone": "M4",
+      "title": "GATE: Milestone 4 walkthrough document",
+      "description": "As the human learner, I need to explain how a parent graph composes a capability it does not own.",
+      "acceptanceCriteria": [
+        "Create docs/walkthrough/04-parent-graph.md.",
+        "Compare the parent and subgraph state contracts side by side.",
+        "Show the exact mapping into documentHealth and the exact mapping back out.",
+        "Explain why the parent must not read the subgraph's private intermediate fields.",
+        "Include the real CLI output for LOAN-1001 captured from an actual run.",
+        "Do not change any source code in this story.",
+        "npm run typecheck passes",
+        "npm test passes"
+      ],
+      "priority": 15,
+      "passes": false,
+      "notes": "Gate story - loop stops until the human bumps to M5. The human should run the CLI themselves here."
+    },
+    {
+      "id": "AL-016",
+      "milestone": "M5",
+      "title": "Declare the logical LLM step and register it centrally",
+      "description": "As a developer, I need a named logical LLM operation so graph nodes describe intent rather than naming a model.",
+      "acceptanceCriteria": [
+        "Create src/llm-config/llm-step.ts defining the LlmStepConfig type with framework and purpose fields.",
+        "Create src/langgraph/agents/documentHealth/llm-steps.ts exporting DOCUMENT_HEALTH_LLM_STEPS with summarizeFindings mapped to the literal string 'documentHealth.summarizeFindings', declared as const.",
+        "Create src/llm-config/llm-step-registry.ts registering 'documentHealth.summarizeFindings' with framework 'langchain' and a purpose describing summarizing deterministic document-health findings.",
+        "The registry is typed so an unregistered step is a compile-time error.",
+        "A test asserts the co-located step constant and the registry key are the same string.",
+        "npm run typecheck passes",
+        "npm test passes"
+      ],
+      "priority": 16,
+      "passes": false,
+      "notes": "Guide section 14. The step string names business intent, never a provider or model."
+    },
+    {
+      "id": "AL-017",
+      "milestone": "M5",
+      "title": "Implement the model locator with offline fake resolution",
+      "description": "As a developer, I need getChatModel(step) so provider and model selection lives in exactly one place.",
+      "acceptanceCriteria": [
+        "Create src/llm-config/llm-model-locator.ts exporting getChatModel(step) which validates the step against the registry and resolves a LangChain chat model.",
+        "When LLM_MODE=fake (the default when unset), resolution is fully offline and makes no network call.",
+        "Fake resolution returns the correct per-loan entry from data/expected/summaries/fake-summary-responses.json, validated against the DocumentHealthSummary schema.",
+        "The call path used by the node must be IDENTICAL in fake and real modes - do not branch on mode inside the node.",
+        "Prefer a small local adapter whose withStructuredOutput(schema) resolves the loan from the incoming message content, per guide section 14 preference order. Use fakeModel() from @langchain/core/testing where it fits. Verify whichever API you choose against the installed type definitions before committing.",
+        "An unregistered step throws a descriptive error naming the step.",
+        "Tests cover: fake mode returns each of the three expected summaries, and an unregistered step throws.",
+        "npm run typecheck passes",
+        "npm test passes"
+      ],
+      "priority": 17,
+      "passes": false,
+      "notes": "Guide section 14. fakeModel().structuredResponse() is static per instance, so per-loan responses need the adapter approach or a per-call model construction."
+    },
+    {
+      "id": "AL-018",
+      "milestone": "M5",
+      "title": "Rewire summarizeFindings through the model locator",
+      "description": "As a developer, I need the summary node to obtain its model through the locator so the architectural seam is real.",
+      "acceptanceCriteria": [
+        "summarizeFindings calls getChatModel(DOCUMENT_HEALTH_LLM_STEPS.summarizeFindings) instead of reading the fixture file directly.",
+        "The node builds a prompt from the deterministic result and findings, and validates the model's structured output against the DocumentHealthSummary schema.",
+        "The prompt must not authorize the model to change or recompute the status.",
+        "All deterministic results are byte-identical to before this change - the existing expected-JSON assertions still pass unchanged.",
+        "All three loans still produce their exact expected summaries in fake mode.",
+        "npm run typecheck passes",
+        "npm test passes"
+      ],
+      "priority": 18,
+      "passes": false,
+      "notes": "Guide section 14."
+    },
+    {
+      "id": "AL-019",
+      "milestone": "M5",
+      "title": "Add model-boundary guard tests",
+      "description": "As a developer, I need automated enforcement of the architectural rule so it cannot silently erode.",
+      "acceptanceCriteria": [
+        "Create tests/model-boundary.test.ts which reads the source files under src/langgraph/ and fails if any contains 'new ChatAnthropic', 'new ChatOpenAI', 'claude-', 'gpt-', 'ANTHROPIC_MODEL', or 'OPENAI_MODEL'.",
+        "A test asserts summarizeFindings requests exactly the step string 'documentHealth.summarizeFindings'.",
+        "A test asserts no file under src/langgraph/ reads process.env.LLM_MODE.",
+        "A test asserts the full suite runs with no ANTHROPIC_API_KEY present and makes no network call.",
+        "The guard test explains in a comment why a source scan is used and what it cannot catch.",
+        "npm run typecheck passes",
+        "npm test passes"
+      ],
+      "priority": 19,
+      "passes": false,
+      "notes": "Guide section 14."
+    },
+    {
+      "id": "AL-020",
+      "milestone": "M5",
+      "title": "GATE: Milestone 5 walkthrough document",
+      "description": "As the human learner, I need to explain the model-locator boundary, which is the core interview topic.",
+      "acceptanceCriteria": [
+        "Create docs/walkthrough/05-model-locator.md.",
+        "Explain the difference between a logical LLM step and a model ID.",
+        "Trace the dependency direction from graph node to logical step to registry to locator to LangChain to provider, naming the real file at each hop.",
+        "Explain in plain language: LangGraph decides WHEN the summary node runs, the node asks for a logical model step, and the locator decides WHICH LangChain model satisfies it.",
+        "Explain how the entire test suite runs without an API key.",
+        "State what the source-scan guard test does and does not prove.",
+        "Do not change any source code in this story.",
+        "npm run typecheck passes",
+        "npm test passes"
+      ],
+      "priority": 20,
+      "passes": false,
+      "notes": "Gate story - loop stops until the human bumps to M6. This is the most important gate for the interview."
+    },
+    {
+      "id": "AL-021",
+      "milestone": "M6",
+      "title": "Add the real Anthropic provider path without calling it",
+      "description": "As a developer, I need a real provider branch so the abstraction can be proven by swapping resolution only.",
+      "acceptanceCriteria": [
+        "Add an anthropic branch to src/llm-config/llm-model-locator.ts constructing a ChatAnthropic model when LLM_MODE=anthropic.",
+        "The model ID and provider configuration appear ONLY in the llm-config layer - never in any graph or node file.",
+        "Define DocumentHealthSummarySchema with severity as an enum of none, medium, high, plus non-empty headline, non-empty summary, and an array of non-empty recommendedActions.",
+        "The real path validates the model response against that schema.",
+        "A missing ANTHROPIC_API_KEY under LLM_MODE=anthropic throws a clear, actionable error rather than a network failure.",
+        "Document the manual command LLM_MODE=anthropic npm run audit -- LOAN-1001 in README.md, noting it costs money and is run by a human.",
+        "Update .env.example accordingly.",
+        "The default test suite remains fake and fully offline. Do NOT make a live API call in this story.",
+        "The model-boundary guard test still passes.",
+        "npm run typecheck passes",
+        "npm test passes"
+      ],
+      "priority": 21,
+      "passes": false,
+      "notes": "Guide section 15. Ralph must never spend the API budget - the human runs the live call."
+    },
+    {
+      "id": "AL-022",
+      "milestone": "M6",
+      "title": "GATE: Final walkthrough and interview brief",
+      "description": "As the human learner, I need a single document I can revise from before the interview.",
+      "acceptanceCriteria": [
+        "Create docs/walkthrough/06-real-provider.md explaining which files change to switch providers, why no graph or node file changes, and how to verify the deterministic result is identical across fake and real modes.",
+        "Create docs/interview-brief.md containing the ninety-second pitch from guide section 21, plus the why-LangGraph, why-LangChain, why-not-let-the-model-decide-status, and why-a-model-locator answers.",
+        "docs/interview-brief.md answers all 17 questions in guide section 22, each referencing the real file and function in this repository rather than generic framework description.",
+        "Include a full LOAN-1001 execution trace: initial parent state, each parent node, the mapping into documentHealth, each subgraph node, every state update, the getChatModel step resolution, the mapping back, and the final result.",
+        "Include a checklist of guide section 23's definition of done with each item marked and evidenced.",
+        "Do not change any source code in this story.",
+        "npm run typecheck passes",
+        "npm test passes"
+      ],
+      "priority": 22,
+      "passes": false,
+      "notes": "Final gate. After this the human runs the live Anthropic call manually to close out Milestone 6."
+    }
+  ]
+}

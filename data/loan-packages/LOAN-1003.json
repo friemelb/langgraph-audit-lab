@@ -1,0 +1,62 @@
+{
+  "loanId": "LOAN-1003",
+  "auditAsOfDate": "2026-08-24",
+  "borrower": {
+    "canonicalName": "Mateo Rivera"
+  },
+  "documents": [
+    {
+      "id": "DOC-1003-APP",
+      "type": "application",
+      "fileName": "application.json",
+      "pageCount": 2,
+      "readability": "readable",
+      "borrowerName": "Mateo Rivera",
+      "documentDate": "2026-08-10",
+      "extractedText": "Short test application for Mateo Rivera."
+    },
+    {
+      "id": "DOC-1003-CREDIT",
+      "type": "credit_report",
+      "fileName": "credit-report.json",
+      "pageCount": 10,
+      "readability": "readable",
+      "borrowerName": "Mateo Rivera",
+      "documentDate": "2026-08-10",
+      "extractedText": "Test credit report for Mateo Rivera. Score: 699."
+    },
+    {
+      "id": "DOC-1003-APR",
+      "type": "appraisal",
+      "fileName": "appraisal.json",
+      "pageCount": 14,
+      "readability": "readable",
+      "borrowerName": "Mateo Rivera",
+      "documentDate": "2026-05-20",
+      "extractedText": "Test appraisal. Estimated property value: 355000."
+    },
+    {
+      "id": "DOC-1003-BANK",
+      "type": "bank_statement",
+      "fileName": "bank-statement.json",
+      "pageCount": 4,
+      "readability": "unreadable",
+      "borrowerName": "Mateo Rivera",
+      "documentDate": "2026-07-31",
+      "extractedText": "TEST DATA ONLY. Full SSN: 000-12-3456. Test account number: 000000000000."
+    },
+    {
+      "id": "DOC-1003-INCOME",
+      "type": "income_verification",
+      "fileName": "income-verification.json",
+      "pageCount": 1,
+      "readability": "readable",
+      "borrowerName": "Mateo Rivera",
+      "documentDate": "2026-08-11",
+      "extractedText": "Test income verification for Mateo Rivera. Annualized income: 92000."
+    }
+  ],
+  "notes": [
+    "Bank statement OCR confidence was below the local quality threshold."
+  ]
+}

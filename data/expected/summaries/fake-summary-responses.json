@@ -1,0 +1,29 @@
+{
+  "LOAN-1001": {
+    "severity": "high",
+    "headline": "Loan package is incomplete and needs document follow-up",
+    "summary": "Income verification is missing. The appraisal is 266 days old, which exceeds the 180-day limit, and the borrower name on the bank statement does not exactly match the application.",
+    "recommendedActions": [
+      "Request income verification.",
+      "Confirm whether a new appraisal or appraisal recertification is required.",
+      "Resolve the Jordan Lee versus Jordon Lee name mismatch."
+    ]
+  },
+  "LOAN-1002": {
+    "severity": "none",
+    "headline": "Loan package passed document health checks",
+    "summary": "All required document types are present, readable, long enough for the configured minimums, current, and associated with the expected borrower name.",
+    "recommendedActions": [
+      "Continue to the next audit stage."
+    ]
+  },
+  "LOAN-1003": {
+    "severity": "medium",
+    "headline": "Loan package requires document-quality review",
+    "summary": "All required document types are present, but the application is shorter than the configured minimum and the bank statement is marked unreadable.",
+    "recommendedActions": [
+      "Request a complete application.",
+      "Request a readable bank statement or rerun document extraction."
+    ]
+  }
+}

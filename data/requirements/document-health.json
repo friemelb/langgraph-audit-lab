@@ -1,0 +1,22 @@
+{
+  "version": "2026-08-24",
+  "requiredDocumentTypes": [
+    "application",
+    "credit_report",
+    "appraisal",
+    "bank_statement",
+    "income_verification"
+  ],
+  "minimumPagesByType": {
+    "application": 4,
+    "credit_report": 6,
+    "appraisal": 10,
+    "bank_statement": 2,
+    "income_verification": 1
+  },
+  "maxAppraisalAgeDays": 180,
+  "requireBorrowerNameMatch": true,
+  "allowedReadabilityStatuses": [
+    "readable"
+  ]
+}

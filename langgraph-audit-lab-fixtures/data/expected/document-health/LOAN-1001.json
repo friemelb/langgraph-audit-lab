@@ -1,0 +1,26 @@
+{
+  "loanId": "LOAN-1001",
+  "status": "incomplete",
+  "availableDocumentTypes": [
+    "application",
+    "appraisal",
+    "bank_statement",
+    "credit_report"
+  ],
+  "missingDocumentTypes": [
+    "income_verification"
+  ],
+  "unreadableDocumentIds": [],
+  "tooShortDocumentIds": [],
+  "staleDocumentIds": [
+    "DOC-1001-APR"
+  ],
+  "borrowerNameMismatchDocumentIds": [
+    "DOC-1001-BANK"
+  ],
+  "findingCodes": [
+    "MISSING_REQUIRED_DOCUMENT",
+    "STALE_APPRAISAL",
+    "BORROWER_NAME_MISMATCH"
+  ]
+}

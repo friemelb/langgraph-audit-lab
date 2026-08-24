@@ -1,0 +1,52 @@
+{
+  "loanId": "LOAN-1001",
+  "auditAsOfDate": "2026-08-24",
+  "borrower": {
+    "canonicalName": "Jordan Lee"
+  },
+  "documents": [
+    {
+      "id": "DOC-1001-APP",
+      "type": "application",
+      "fileName": "application.json",
+      "pageCount": 8,
+      "readability": "readable",
+      "borrowerName": "Jordan Lee",
+      "documentDate": "2026-08-01",
+      "extractedText": "Residential mortgage application for Jordan Lee. Test SSN is masked as XXX-XX-1234."
+    },
+    {
+      "id": "DOC-1001-CREDIT",
+      "type": "credit_report",
+      "fileName": "credit-report.json",
+      "pageCount": 12,
+      "readability": "readable",
+      "borrowerName": "Jordan Lee",
+      "documentDate": "2026-08-02",
+      "extractedText": "Test credit report for Jordan Lee. Score: 742."
+    },
+    {
+      "id": "DOC-1001-APR",
+      "type": "appraisal",
+      "fileName": "appraisal.json",
+      "pageCount": 18,
+      "readability": "readable",
+      "borrowerName": "Jordan Lee",
+      "documentDate": "2025-12-01",
+      "extractedText": "Test appraisal. Estimated property value: 425000."
+    },
+    {
+      "id": "DOC-1001-BANK",
+      "type": "bank_statement",
+      "fileName": "bank-statement.json",
+      "pageCount": 6,
+      "readability": "readable",
+      "borrowerName": "Jordon Lee",
+      "documentDate": "2026-07-31",
+      "extractedText": "Test bank statement for Jordon Lee. Account number ending in 0042."
+    }
+  ],
+  "notes": [
+    "Borrower says the bank statement contains a legacy spelling of the first name."
+  ]
+}

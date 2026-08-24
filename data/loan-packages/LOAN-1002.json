@@ -1,0 +1,60 @@
+{
+  "loanId": "LOAN-1002",
+  "auditAsOfDate": "2026-08-24",
+  "borrower": {
+    "canonicalName": "Priya Shah"
+  },
+  "documents": [
+    {
+      "id": "DOC-1002-APP",
+      "type": "application",
+      "fileName": "application.json",
+      "pageCount": 7,
+      "readability": "readable",
+      "borrowerName": "Priya Shah",
+      "documentDate": "2026-08-03",
+      "extractedText": "Residential mortgage application for Priya Shah. Test SSN is masked."
+    },
+    {
+      "id": "DOC-1002-CREDIT",
+      "type": "credit_report",
+      "fileName": "credit-report.json",
+      "pageCount": 11,
+      "readability": "readable",
+      "borrowerName": "Priya Shah",
+      "documentDate": "2026-08-03",
+      "extractedText": "Test credit report for Priya Shah. Score: 781."
+    },
+    {
+      "id": "DOC-1002-APR",
+      "type": "appraisal",
+      "fileName": "appraisal.json",
+      "pageCount": 16,
+      "readability": "readable",
+      "borrowerName": "Priya Shah",
+      "documentDate": "2026-07-01",
+      "extractedText": "Test appraisal. Estimated property value: 610000."
+    },
+    {
+      "id": "DOC-1002-BANK",
+      "type": "bank_statement",
+      "fileName": "bank-statement.json",
+      "pageCount": 5,
+      "readability": "readable",
+      "borrowerName": "Priya Shah",
+      "documentDate": "2026-07-31",
+      "extractedText": "Test bank statement for Priya Shah. Account number is masked."
+    },
+    {
+      "id": "DOC-1002-INCOME",
+      "type": "income_verification",
+      "fileName": "income-verification.json",
+      "pageCount": 2,
+      "readability": "readable",
+      "borrowerName": "Priya Shah",
+      "documentDate": "2026-08-05",
+      "extractedText": "Test income verification for Priya Shah. Annualized income: 154000."
+    }
+  ],
+  "notes": []
+}

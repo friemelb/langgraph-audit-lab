@@ -1,0 +1,17 @@
+{
+  "loanId": "LOAN-1002",
+  "status": "pass",
+  "availableDocumentTypes": [
+    "application",
+    "appraisal",
+    "bank_statement",
+    "credit_report",
+    "income_verification"
+  ],
+  "missingDocumentTypes": [],
+  "unreadableDocumentIds": [],
+  "tooShortDocumentIds": [],
+  "staleDocumentIds": [],
+  "borrowerNameMismatchDocumentIds": [],
+  "findingCodes": []
+}

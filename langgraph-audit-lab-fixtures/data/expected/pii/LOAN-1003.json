@@ -1,0 +1,16 @@
+{
+  "loanId": "LOAN-1003",
+  "status": "review_required",
+  "findings": [
+    {
+      "documentId": "DOC-1003-BANK",
+      "kind": "full_ssn",
+      "matchedValue": "000-12-3456"
+    },
+    {
+      "documentId": "DOC-1003-BANK",
+      "kind": "long_account_number",
+      "matchedValue": "000000000000"
+    }
+  ]
+}
