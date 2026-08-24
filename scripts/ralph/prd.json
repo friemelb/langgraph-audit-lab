@@ -77,7 +77,7 @@
         "npm test passes"
       ],
       "priority": 4,
-      "passes": false,
+      "passes": true,
       "notes": "Gate story - after this the loop stops until the human bumps current-milestone.txt to M2."
     },
     {

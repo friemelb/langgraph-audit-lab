@@ -116,3 +116,22 @@ loop started. Trust them over training memory, but always re-confirm against nod
   - Loaders are async (guide §10 signatures return Promises) even though readFileSync would
     work — keeps them drop-in for graph nodes later.
 ---
+## 2026-08-24 13:12 - AL-004
+- Created docs/walkthrough/01-schemas.md — the Milestone 1 gate document. It answers guide
+  §10's three understanding checks (type erasure means TS cannot validate JSON at runtime;
+  boundary validation lets nodes trust their inputs; descriptive loader errors fail at the
+  boundary instead of letting undefined poison downstream state), lists all 12 schemas from
+  src/domain.ts with one plain-language sentence each, and names the four files created in
+  M1 (src/domain.ts, src/fixture-loader.ts, tests/domain.test.ts, tests/fixture-loader.test.ts)
+  with their responsibilities.
+- No source code changed (docs-only story, as required).
+- Files changed: docs/walkthrough/01-schemas.md (new), scripts/ralph/prd.json, progress.txt.
+- Verification: `npm run typecheck` → clean. `npm test` → 3 files, 49 tests passed.
+- **Learnings for future iterations:**
+  - Walkthrough docs live in docs/walkthrough/ numbered by milestone (01-schemas.md;
+    next gates: 02-evaluator.md, 03-subgraph.md + 03b-annotation-vs-stateschema.md, ...).
+  - Gate stories are docs-only: cite real file/function names from the repo, not generic
+    framework prose — the docs are interview-prep artifacts.
+  - This completes every M1 story. Loop stops here until the human bumps
+    current-milestone.txt to M2 (next story: AL-005, the deterministic evaluator).
+---
